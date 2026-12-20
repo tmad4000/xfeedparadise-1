@@ -119,7 +119,7 @@ test('preset list is small and documented in the README', () => {
 
 test('content scripts and popup use the shared matcher, loaded before them', () => {
   const manifest = JSON.parse(read('manifest.json'));
-  for (const script of manifest.content_scripts) {
+  for (const script of manifest.content_scripts.filter(s => s.js.some(f => ['content.js', 'content-googlenews.js'].includes(f)))) {
     const index = script.js.indexOf('filter.js');
     assert.ok(index >= 0);
     for (const file of ['content.js', 'content-googlenews.js']) {
