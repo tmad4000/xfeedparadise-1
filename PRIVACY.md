@@ -74,12 +74,14 @@ https://github.com/opentoolshub/xfeedparadise
 ## Later queue
 
 Later explicitly saves only selected X/Twitter or Google News source URLs,
-short titles, optional reasons, importance, timing and item revisions in
+short titles, optional reasons and list names, importance, timing and item revisions in
 `storage.local` at the extension origin. No automatic feed archive, DOM HTML,
 media, credentials, private messages or queue network transfer is added. Existing
 AI scoring behavior described above remains separate. A source-page script cannot
 inspect the closed Later panel; explicitly requested digest links and collapsed
 rows appear in the source page's DOM and are visible to that site.
+
+Turning off Later hides its controls and preserves saved data. List names stay in the local queue and its explicit JSON export.
 
 The queue is bounded to 500 retained items (including Saved and Done) and 2 MiB.
 Quota failures leave the original card visible. Done metadata expires after 30

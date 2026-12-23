@@ -124,3 +124,36 @@ test('worker validates sender origin, protects message routes/incognito and keep
   assert.match((await send({id:'our-extension',url:'https://x.com/home',tab:{}},{action:'clear'})).error,/unavailable/);
   assert.equal((await send({id:'our-extension',url:'chrome-extension://our-extension/popup.html'})).items.length,0);
 });
+test('optional lists survive schedule and status changes without changing a plain save', async () => {
+  const f=fixture(), service=S.createService(f.storage,()=>friday);
+  const item=async()=> (await service({action:'list'})).items[0];
+  await service(message());
+  const plain=await item();
+  assert.deepEqual(plain.lists,[]);
+  const edit=(revision,lists)=>service(message({operationId:'lists-op-'+revision,action:'lists',expectedRevision:revision,lists}));
+  await edit(1,['  Research ','reading   group','RESEARCH']);
+  const filed=await item();
+  assert.deepEqual(filed.lists,['Research','reading group']);
+  assert.equal(filed.dueAtUtc,plain.dueAtUtc);
+  assert.equal(filed.status,plain.status);
+  await assert.rejects(service(message({action:'lists',expectedRevision:1,operationId:'lists-stale',lists:[]})),/changed/);
+  for(const invalid of [[''],[{}],['a'.repeat(49)],Array(13).fill('a'),null]) await assert.rejects(edit(2,invalid),/list/);
+  await service(message({operationId:'reschedule-1',expectedRevision:2,scheduleKind:'instant',dueAtUtc:friday+60000}));
+  await service(message({action:'saved',operationId:'saved-op-4',expectedRevision:3}));
+  assert.deepEqual((await item()).lists,filed.lists);
+  await edit(4,[]);
+  assert.equal((await item()).status,'saved');
+  assert.deepEqual((await item()).lists,[]);
+});
+test('old records gain lists on demand and failed filing leaves their save intact', async () => {
+  const f=fixture(), service=S.createService(f.storage,()=>friday);
+  await service(message());
+  delete f.data()[S.KEY].items['x:123'].lists;
+  const m=message({action:'lists',expectedRevision:1,operationId:'file-legacy',lists:['Ideas']});
+  f.fail(true); await assert.rejects(service(m),/quota/);
+  assert.equal(f.data()[S.KEY].items['x:123'].revision,1);
+  f.fail(false); await service(m);
+  assert.deepEqual((await service({action:'list'})).items[0].lists,['Ideas']);
+  await service(message({action:'remove',expectedRevision:2,operationId:'remove-legacy'}));
+  assert.equal((await service({action:'list'})).items[0].lists,undefined);
+});

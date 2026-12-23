@@ -177,12 +177,21 @@ MIT
 
 ## Later secretary
 
-On supported X/Twitter posts and Google News article cards, choose **Later** to
-save a source link and short text metadata in this browser's extension storage.
-Choose the delivery window (Friday 15:00–17:00 local by default), Tonight, an
-explicit break end, or a custom local time. Saving must succeed before a card
-collapses. **Show now** reveals it without completing it; **Remove / Undo** cancels
-its deferral. Bulk filtering does not populate Later.
+On X/Twitter and Google News, select **Later** once to save for the next review
+window (Friday 15:00–17:00 local by default). The button changes to **Saved**
+after storage confirms the write. The current post stays in place. When the feed
+mounts that post again, it can collapse to a summary with **Show now**.
+Select **Saved** for **Change time**, **Hide now**, or **Undo**.
+
+For optional filing, select **Saved → Lists**. Check existing lists or type a name,
+choose **Create**, then **Done**. Each post can belong to up to 12 lists.
+The Later panel offers a list filter and **Options** for each post. Uncheck
+every list to keep a plain save. Lists disappear when no items use them.
+Filing preserves the reminder time, importance, reason and status.
+
+For filtering only, uncheck **Settings & Stats → Display → Show Later and lists**.
+This hides the buttons, cue, panel and digest across open tabs. Turning it back
+on restores the existing local queue. Later starts enabled.
 
 The Later panel has a review digest and Ready / Scheduled / Saved / Done lists.
 Opening a link never marks it done. Reschedule, keep saved, finish or remove items

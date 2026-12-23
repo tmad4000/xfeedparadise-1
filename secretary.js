@@ -72,6 +72,23 @@
     throw Error('Unsupported source URL');
   }
   const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
+  // Membership lives on the record so exporting, deleting and expiring it are atomic.
+  function listNames(value, items) {
+    if (!Array.isArray(value) || value.length > 12) throw Error('Choose up to 12 lists');
+    const known = new Map();
+    for (const item of Object.values(items)) {
+      for (const name of item.lists || []) known.set(name.toLowerCase(), name);
+    }
+    const selected = new Set();
+    for (const raw of value) {
+      const name = typeof raw === 'string' ? raw.normalize('NFC').trim().replace(/\s+/g, ' ') : '';
+      if (!name || name.length > 48 || /[\x00-\x1f\x7f]/.test(name)) throw Error('Use 1–48 characters per list');
+      const key = name.toLowerCase();
+      if (!known.has(key)) known.set(key, name);
+      selected.add(known.get(key));
+    }
+    return [...selected];
+  }
   function createService(storage, clock = Date.now) {
     let tail = Promise.resolve();
     async function execute(message) {
@@ -109,7 +126,9 @@
             title: text(message.title ?? old?.title, 300), capturedAt: old?.capturedAt || now,
             dueAtUtc: due, localDate: scheduleKind === 'review' ? [new Date(due).getFullYear(), String(new Date(due).getMonth() + 1).padStart(2, '0'), String(new Date(due).getDate()).padStart(2, '0')].join('-') : null, scheduleKind, timeZone: text(message.timeZone, 80),
             status: 'scheduled', importance: message.importance === true, reason: text(message.reason, 200),
-            urgentReason, urgentUntil };
+            lists: old?.lists || [], urgentReason, urgentUntil };
+        } else if (message.action === 'lists' && old && old.status !== 'removed') {
+          state.items[source.id] = { ...old, revision: old.revision + 1, lists: listNames(message.lists, state.items) };
         } else if (['done', 'saved', 'remove'].includes(message.action) && old && old.status !== 'removed') {
           state.items[source.id] = message.action === 'remove' ? { id: source.id, status: 'removed', revision: old.revision + 1 } :
             { ...old, status: message.action, doneAt: message.action === 'done' ? now : null, revision: old.revision + 1 };
